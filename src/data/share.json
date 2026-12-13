@@ -1,0 +1,15 @@
+{
+  "siteUrl": "https://khaledsaied601.github.io/KhaledSaiedPortfolio/",
+  "projects": {
+    "exit10":      { "title": "Saudi Entertainment Ventures Exit 10", "text": "LOD 500 sheets in Revit from CAD as-builts, with Tekla models converted to Revit and every parameter intact." },
+    "marina":      { "title": "Red Sea Amaala Marina Precinct", "text": "Detailed Tekla models routed through IFC and NWC, coordinated with every discipline, with clash reports and issues raised for resolution." },
+    "airport":     { "title": "Red Sea Airport", "text": "A Task Information Delivery Plan, central models for every discipline, C# automation, and architectural families taken from LOD 300 to LOD 400." },
+    "qiddiya":     { "title": "Qiddiya Solid Waste Transfer Hub", "text": "Over 15,000 structural beams for the façade automated in Grasshopper, with the whole model finished in two days." },
+    "zood":        { "title": "Zood Towers", "text": "From detailed design to issue for construction at LOD 300, for four towers." },
+    "cma":         { "title": "Capital Markets Authority Tower, Kuwait", "text": "The steel structure that holds the façade, modeled parametrically in Revit from Grasshopper: frames, brackets, plates and bolts." },
+    "drawings":    { "title": "Tekla drawings to Revit drawings", "text": "A Grasshopper script that rebuilds Tekla drawings in Revit automatically, with sheets, views, dimensions, text, tags and weld marks. Saves 4 to 6 hours per drawing." },
+    "grasshopper": { "title": "Grasshopper scripts", "text": "Geometry exchange between Grasshopper, Tekla and Revit, structural optimization with Karamba3D and Galapagos, form-finding with Kangaroo." },
+    "titan":       { "title": "TitanTurtle", "text": "A Grasshopper package written in C# that integrates all of Revit's steel functionality." },
+    "navis":       { "title": "Navisworks add-in", "text": "Built with C# and the Navisworks API to group clash results by any condition on element properties." }
+  }
+}
