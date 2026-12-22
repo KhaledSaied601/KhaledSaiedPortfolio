@@ -1,11 +1,8 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { STATION_COUNT, stationIndex, STATIONS } from './data/content'
 import { store, useStore } from './lib/store'
 import { detectQuality, detectWebGL } from './lib/quality'
-import { initHashSync, projectFromHash, stationForProject } from './lib/nav'
-import { scrollToStation, startScroll } from './lib/scroll'
-import { World } from './world/World'
-import { Overlay } from './ui/Overlay'
+import { initHashSync } from './lib/nav'
+import { TowerView } from './opening/TowerView'
 import { ProjectPanel } from './ui/ProjectPanel'
 import { Lightbox } from './ui/Lightbox'
 import { Loader } from './ui/Loader'
@@ -15,25 +12,6 @@ import { SiteMap } from './ui/SiteMap'
 import { initAnalytics } from './lib/analytics'
 
 const FragmentViewer = lazy(() => import('./ui/FragmentViewer'))
-
-function ThreeDWalk() {
-  const reduced = useStore((s) => s.reduced)
-  useEffect(() => {
-    const stop = startScroll({ smooth: !reduced })
-    // deep link to a case study: park the camera at its station
-    const id = projectFromHash()
-    if (id) setTimeout(() => scrollToStation(stationForProject(id), { immediate: true }), 50)
-    return stop
-  }, [reduced])
-  return (
-    <>
-      <World />
-      {/* gives the page its scroll length: one "stage" per station */}
-      <div className="scroll-space" style={{ height: `calc(${(STATION_COUNT - 1) * 118}svh + 100svh)` }} aria-hidden="true" />
-      <Overlay />
-    </>
-  )
-}
 
 export default function App() {
   const classic = useStore((s) => s.classic)
@@ -57,7 +35,7 @@ export default function App() {
 
   return (
     <>
-      {classic ? <ClassicView canExit3D={webgl} /> : <ThreeDWalk />}
+      {classic ? <ClassicView canExit3D={webgl} /> : <TowerView />}
       <ProjectPanel />
       <QuickTour />
       {!classic && <SiteMap />}

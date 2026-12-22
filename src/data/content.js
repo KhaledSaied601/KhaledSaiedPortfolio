@@ -66,7 +66,7 @@ export const STATIONS = [
   },
   {
     id: 'about', zone: 'A', chapter: 'About', side: 'right',
-    guide: 'I will walk you around. Press M for the site plan.',
+    guide: 'I will walk you around. Open the site plan to jump ahead.',
     title: 'About me', text: PROFILE.about[0], paras: PROFILE.about,
   },
   {
@@ -135,6 +135,24 @@ export const STATIONS = [
     title: 'Let’s keep in touch',
     text: 'Send me a message on LinkedIn or by email.',
   },
+]
+
+// The Classic page opens with a steel building that develops from LOD 100 to LOD 500 as you scroll.
+// Each level is tied to a project that worked at that stage. The first step shows the name and role instead.
+export const LOD_STORY = [
+  { lod: 100, title: PROFILE.name, text: PROFILE.intro },
+  { lod: 200, title: 'Set it out', text: 'A grid, then generic members. On Qiddiya, a Grasshopper script set out more than 15,000 façade beams this way.', project: 'qiddiya', cta: 'Qiddiya Transfer Hub' },
+  { lod: 300, title: 'Make it real', text: 'Real sections, decks and bracing. I took Zood Towers from detailed design to issue for construction at this level.', project: 'zood', cta: 'Zood Towers' },
+  { lod: 400, title: 'Ready to fabricate', text: 'Plates, bolts and fixings. At Red Sea Airport I raised the architectural families from LOD 300 to LOD 400.', project: 'airport', cta: 'Red Sea Airport' },
+  { lod: 500, title: 'As built', text: 'The model matches the building. For Exit 10 I made over 30 sheets for the LOD 500 record.', project: 'exit10', cta: 'SEV Exit 10' },
+]
+
+// What I work with, grouped by what it is for (Classic page).
+export const TOOLBOX = [
+  { group: 'Model', items: ['Revit', 'Tekla Structures', 'Rhino'] },
+  { group: 'Compute', items: ['Grasshopper', 'Karamba3D', 'Galapagos', 'Kangaroo'] },
+  { group: 'Coordinate', items: ['Navisworks', 'BIM 360'] },
+  { group: 'Code', items: ['C#', 'Three.js', 'React'] },
 ]
 
 // ── Case studies ────────────────────────────────────────────────────────────
@@ -301,27 +319,20 @@ export const PROJECTS = {
   cma: {
     title: 'Capital Markets Authority Tower, Kuwait',
     kind: 'Freelance project',
-    cover: IMG.cmaBase,
+    cover: IMG.cmaCover,
     facts: [{ v: 'Façade', l: 'support steel' }, { v: 'Parametric', l: 'native Revit steel' }, { v: '1 : 25', l: 'section sheets' }],
     role: 'A freelance project on the Capital Markets Authority tower in Kuwait. I modeled the steel structure that holds the façade: the support frames, brackets, plates and bolts that follow the curved façade lines from the flared base up to the octagonal crown. Every part is controlled parametrically from Grasshopper through Rhino.Inside.Revit and my own TitanTurtle package, which is just a few lines of C#.',
     sections: [
       {
-        title: 'Outside and inside',
-        subtitle: 'The glass you see, the steel I modeled behind it',
-        text: 'Outside, a faceted glass skin that flares out at the base. Inside, the support steel that follows every curve of that skin.',
-        gallery: [
-          { src: IMG.cmaBase, caption: 'Outside: the flared base and its faceted glass skin' },
-          { src: IMG.cmaCurved, caption: 'Inside: the support steel following the curved façade' },
-        ],
-      },
-      {
         title: 'The façade support system',
-        subtitle: 'Frames, brackets, plates and bolts',
-        text: 'Ladder-type support frames run along the façade, fixed back with brackets, end plates, slotted holes and anchor bolts. The members follow the double-curved façade geometry, so every frame and bracket is set out from the façade surface instead of drawn by hand.',
+        subtitle: 'From the steel model to the section sheets',
+        text: 'Ladder-type support frames run along the façade, fixed back with brackets, end plates, slotted holes and anchor bolts. The members follow the double-curved façade geometry, so every frame and bracket is set out from the façade surface instead of drawn by hand. Repeated sections through the system are then placed on sheets at 1 : 25, with grids and annotation.',
         gallery: [
           { src: IMG.cmaBrackets, caption: 'Support frames with brackets, plates and anchor bolts' },
           { src: IMG.cmaFrames, caption: 'Frames stacked floor by floor along the façade' },
+          { src: IMG.cmaCurved, caption: 'The support steel following the curved façade' },
           { src: IMG.cmaCrown, caption: 'The octagonal frame at the crown' },
+          { src: IMG.cmaSheet, caption: 'Documentation: façade support sections at 1 : 25' },
         ],
       },
       {
@@ -329,12 +340,6 @@ export const PROJECTS = {
         subtitle: 'Grasshopper, Rhino.Inside.Revit and TitanTurtle',
         text: 'Beams, cross-section rotations, cuts, connections, plates, slotted holes and bolts are all generated and controlled from one definition. Changing an input updates the native Revit steel, which means fast iterations with full control.',
         videos: [li('7426883147704913920', 'Parametric steel for the CMA tower')],
-      },
-      {
-        title: 'Documentation',
-        subtitle: 'Section sheets at 1 : 25',
-        text: 'Repeated sections cut through the façade support system and placed on sheets at 1 : 25, with grids and annotation.',
-        gallery: [{ src: IMG.cmaSheet, caption: 'A sheet of façade support sections at 1 : 25' }],
       },
     ],
   },

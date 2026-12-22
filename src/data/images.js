@@ -56,20 +56,21 @@ import zP2 from '../assets/images/Zood/Plan2.webp'
 import zP3 from '../assets/images/Zood/Plan3.webp'
 import zP4 from '../assets/images/Zood/Plan4.webp'
 
-import cmaBase from '../assets/images/CMA/CMABase.webp'
+import cmaCover from '../assets/images/CMA/CMATowerCover.webp' // the night view, extended sideways to fit a landscape card
 import cmaBrackets from '../assets/images/CMA/SupportBrackets.png'
 import cmaFrames from '../assets/images/CMA/SupportFrames.png'
 import cmaCrown from '../assets/images/CMA/CrownFrame.jpg'
 import cmaCurved from '../assets/images/CMA/CurvedSupports.jpg'
 import cmaSheet from '../assets/images/CMA/SectionSheet.png'
 
-// a still captured from the 3D Drawings station (Tekla sheet → Revit sheet, rebuilt with dims, tags and weld marks)
-import t2rCover from '../assets/images/Drawings/TeklaToRevitScene.webp'
+// the Drawings, Navisworks and LOD building stills are rendered from src/dioramas (open /studio.html on the dev server)
+import t2rCover from '../assets/images/Drawings/TeklaToRevit.webp'
+import lodStill from '../assets/images/LodBuilding.webp'
 
 import titan from '../assets/images/TitanTurtle/TitanTurtle.webp'
 import titanNodes from '../assets/images/TitanTurtle/Nodes.webp'
 
-import navisCover from '../assets/images/Navis/NavisAddin.webp'
+import navisCover from '../assets/images/Navis/ClashGroups.webp'
 
 import grasshopper from '../assets/images/Computational/Grasshopper.webp'
 
@@ -84,7 +85,7 @@ export const IMG = {
   fRoofHatch, fCurtain, fCeiling, fWire, fTieLadder, fRoller, fParapet, fWindow, fDoor, fDoorHw, fDoorHinge, fNail,
   qiddiya, qArch, qGeo, qBeams, qStruct,
   zood, zView, zP1, zP2, zP3, zP4,
-  cmaBase, cmaBrackets, cmaFrames, cmaCrown, cmaCurved, cmaSheet, t2rCover,
+  lodStill, cmaCover, cmaBrackets, cmaFrames, cmaCrown, cmaCurved, cmaSheet, t2rCover,
   titan, titanNodes, grasshopper, navisCover,
   webGalaxy, webHouse, webShop,
 }

@@ -1,168 +1,187 @@
-import { useEffect, useRef } from 'react'
-import { PROFILE, PROJECTS, STATIONS, WEB_PROJECTS } from '../data/content'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, MotionConfig, useScroll, useSpring } from 'motion/react'
+import { PROFILE, PROJECTS, STATIONS, TOOLBOX, WEB_PROJECTS, stationRef, zoneOf } from '../data/content'
 import { store } from '../lib/store'
 import { openProject } from '../lib/nav'
-import { IconCube, IconExternal, IconGlobe } from './icons'
-import { AppCard, iconFor } from './AppCard'
 import { track } from '../lib/analytics'
+import { IconChevron, IconCube, IconExternal } from './icons'
+import { LodHero } from './LodHero'
+import './classic.css'
 
-const TOOLS = ['Revit', 'Tekla Structures', 'Navisworks', 'Grasshopper', 'Rhino', 'Karamba3D', 'Galapagos', 'Kangaroo', 'BIM 360', 'C#', 'Three.js', 'React']
+const LINKS = [['work', 'Work'], ['about', 'About'], ['web', 'Web'], ['contact', 'Contact']]
 
-const GROUPS = [
-  // same zones as the 3D walk (see ZONES in data/content.js)
-  { id: 'bim', title: 'B · Projects: Coordination', ids: ['exit10', 'marina', 'airport'] },
-  { id: 'freelance', title: 'B · Projects: Freelance', ids: ['qiddiya', 'zood', 'cma'] },
-  { id: 'interop', title: 'C · Computational design: Interoperability', ids: ['drawings', 'titan'] },
-  { id: 'code', title: 'C · Computational design: Grasshopper', ids: ['grasshopper'] },
-  { id: 'tools', title: 'D · Coordination tools', ids: ['navis'] },
-]
+// Order on the page: strongest first. The second value drives the filter.
+const WORK = [
+  ['cma', 'freelance'], ['airport', 'coordination'],
+  ['drawings', 'compute'], ['navis', 'tools'], ['qiddiya', 'freelance'],
+  ['titan', 'compute'], ['marina', 'coordination'],
+  ['exit10', 'coordination'], ['zood', 'freelance'], ['grasshopper', 'compute'],
+].map(([id, cat]) => {
+  const i = STATIONS.findIndex((s) => s.project === id)
+  return { id, cat, p: PROJECTS[id], refNo: stationRef(i), color: zoneOf(STATIONS[i]).color }
+})
+const FILTERS = [['all', 'All'], ['coordination', 'Coordination'], ['freelance', 'Freelance'], ['compute', 'Computational design'], ['tools', 'Coordination tools']]
 
-function useReveal(root) {
+// Column spans (of 12) so every row is filled whatever the filter leaves. The CMA tower gets a tall card, two rows high.
+const spansFor = (items) => {
+  const n = items.length
+  if (items[0].id === 'cma') return n === 3 ? [4, 8, 8] : [4, 8, ...Array(n - 2).fill(4)]
+  return Array(n).fill(n === 1 ? 8 : 12 / n)
+}
+
+const spring = { type: 'spring', stiffness: 210, damping: 30 }
+const rise = {
+  initial: { opacity: 0, y: 34 }, whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: '0px 0px -8% 0px' }, transition: { type: 'spring', stiffness: 120, damping: 22 },
+}
+
+// Which section crosses the middle of the screen (for the navigation highlight)
+function useActive() {
+  const [active, setActive] = useState('')
   useEffect(() => {
-    const els = root.current.querySelectorAll('.rv')
     const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))),
-      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+      (es) => es.forEach((e) => setActive((a) => (e.isIntersecting ? e.target.id : a === e.target.id ? '' : a))),
+      { rootMargin: '-45% 0px -50% 0px' },
     )
-    els.forEach((el) => io.observe(el))
+    LINKS.forEach(([id]) => io.observe(document.getElementById(id)))
     return () => io.disconnect()
-  }, [root])
+  }, [])
+  return active
+}
+
+function Work() {
+  const [f, setF] = useState('all')
+  const items = useMemo(() => WORK.filter((w) => f === 'all' || w.cat === f), [f])
+  const spans = spansFor(items)
+  return (
+    <section id="work" className="cv-sec">
+      <motion.h2 className="cv-h" {...rise}>Work</motion.h2>
+      <div className="cv-filters" role="group" aria-label="Filter projects">
+        {FILTERS.map(([id, label]) => (
+          <button key={id} aria-pressed={f === id} onClick={() => setF(id)}>
+            {f === id && <motion.i layoutId="cv-filter" className="cv-pill" transition={spring} />}
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="cv-bento">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {items.map(({ id, p, refNo, color }, i) => (
+            <motion.button
+              key={id} layout className="cv-card" data-wide={spans[i] > 5} data-tall={id === 'cma'} style={{ '--span': spans[i], '--zc': color }}
+              initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }}
+              transition={spring} whileTap={{ scale: 0.985 }} onClick={() => openProject(id)}
+            >
+              <span className="cv-card-img"><img src={p.cover} alt="" loading="lazy" decoding="async" /></span>
+              <span className="cv-card-body">
+                <b className="cv-ref" aria-hidden="true">{refNo}</b>
+                <span className="cv-card-text">
+                  <strong>{p.title}</strong>
+                  <small>{p.facts ? `${p.facts[0].v} ${p.facts[0].l}` : p.kind}</small>
+                </span>
+                <span className="cv-go" aria-hidden="true"><IconChevron width={18} height={18} /></span>
+              </span>
+            </motion.button>
+          ))}
+        </AnimatePresence>
+      </div>
+    </section>
+  )
+}
+
+function About() {
+  const line = useRef()
+  const { scrollYProgress } = useScroll({ target: line, offset: ['start 75%', 'end 55%'] })
+  const grow = useSpring(scrollYProgress, { stiffness: 120, damping: 26 })
+  return (
+    <section id="about" className="cv-sec cv-about">
+      <div>
+        <motion.h2 className="cv-h" {...rise}>About</motion.h2>
+        {PROFILE.about.map((t, i) => (
+          <motion.p key={i} className={i ? '' : 'cv-first'} {...rise}>{t}</motion.p>
+        ))}
+      </div>
+      <ol className="cv-time" ref={line}>
+        <motion.i className="cv-time-line" style={{ scaleY: grow }} aria-hidden="true" />
+        {PROFILE.timeline.map((t, i) => (
+          <motion.li key={i} {...rise}>
+            <span>{t.when}</span>
+            <strong>{t.title}</strong>
+            <em>{t.detail}</em>
+          </motion.li>
+        ))}
+      </ol>
+      <motion.dl className="cv-tools" {...rise}>
+        {TOOLBOX.map((g) => (
+          <div key={g.group}>
+            <dt>{g.group}</dt>
+            <dd>{g.items.map((x) => <span key={x}>{x}</span>)}</dd>
+          </div>
+        ))}
+      </motion.dl>
+    </section>
+  )
 }
 
 export function ClassicView({ canExit3D }) {
-  const root = useRef()
-  useReveal(root)
-  useEffect(() => {
-    window.scrollTo(0, 0)
-    const el = root.current
-    const move = (e) => {
-      el.style.setProperty('--cx', `${e.clientX}px`)
-      el.style.setProperty('--cy', `${e.clientY}px`)
-    }
-    window.addEventListener('pointermove', move, { passive: true })
-    return () => window.removeEventListener('pointermove', move)
-  }, [])
-  const go = (id) => (e) => (e.preventDefault(), document.getElementById(id).scrollIntoView({ behavior: 'smooth' }))
-  const links = [['about', 'About'], ['work', 'Work'], ['web', 'Web'], ['contact', 'Contact']]
+  const active = useActive()
+  const to = (id) => document.getElementById(id).scrollIntoView({ behavior: 'smooth' })
+  const go = (id) => (e) => (e.preventDefault(), to(id))
+  const { links } = PROFILE
 
   return (
-    <div className="cl ios-root" ref={root}>
-      <div className="cl-bg" aria-hidden="true">
-        <i className="blob b1" /><i className="blob b2" /><i className="blob b3" />
-        <i className="stars s1" /><i className="stars s2" />
-        <i className="grid" />
-      </div>
-      <div className="cl-glow" aria-hidden="true" />
-
-      <header className="cl-nav">
-        <a className="cl-brand" href="#top" onClick={(e) => (e.preventDefault(), window.scrollTo({ top: 0, behavior: 'smooth' }))}>{PROFILE.name}</a>
-        <nav aria-label="Sections">
-          {links.map(([id, label]) => (
-            <a key={id} href={`#${id}`} onClick={go(id)}>{label}</a>
-          ))}
-        </nav>
-        {canExit3D && (
-          <button className="btn btn-solid shine" onClick={() => store.set({ classic: false })}>
-            <IconCube width={16} height={16} /> <span><span className="long">Enter the </span>3D walk</span>
-          </button>
-        )}
-      </header>
-
-      <main id="top">
-        <section className="cl-hero">
-          <p className="cl-pill rv">Civil Engineering, Ain Shams University</p>
-          <h1 className="cl-name rv" style={{ '--d': '80ms' }}>{PROFILE.name}</h1>
-          <p className="cl-role rv" style={{ '--d': '160ms' }}>{PROFILE.role}</p>
-          <p className="cl-intro rv" style={{ '--d': '240ms' }}>{PROFILE.intro}</p>
-          <div className="cl-stack" aria-hidden="true">
-            {[PROJECTS.exit10.cover, PROJECTS.airport.cover, PROJECTS.qiddiya.cover].map((src, i) => (
-              <img key={i} src={src} alt="" style={{ '--i': i }} decoding="async" />
+    <MotionConfig reducedMotion="user">
+      <div className="cv">
+        <header className="cv-nav">
+          <a className="cv-brand" href="#top" onClick={(e) => (e.preventDefault(), window.scrollTo({ top: 0, behavior: 'smooth' }))}>{PROFILE.name}</a>
+          <nav aria-label="Sections">
+            {LINKS.map(([id, label]) => (
+              <a key={id} href={`#${id}`} onClick={go(id)} aria-current={active === id ? 'true' : undefined}>
+                {active === id && <motion.i layoutId="cv-nav" className="cv-pill" transition={spring} />}
+                <span>{label}</span>
+              </a>
             ))}
-          </div>
-          <div className="cl-actions rv" style={{ '--d': '320ms' }}>
-            <a className="btn btn-solid shine" href="#work" onClick={go('work')}>See the work</a>
-            <a className="btn shine" href={PROFILE.links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn <IconExternal width={15} height={15} /></a>
-          </div>
-        </section>
+          </nav>
+          {canExit3D && (
+            <button className="btn btn-solid" onClick={() => store.set({ classic: false })}>
+              <IconCube width={16} height={16} /> 3D tower
+            </button>
+          )}
+        </header>
 
-        <div className="cl-marquee" aria-label="Tools I work with">
-          <div className="track">
-            {[...TOOLS, ...TOOLS].map((t, i) => (
-              <span key={i} aria-hidden={i >= TOOLS.length}>{t}</span>
-            ))}
-          </div>
-        </div>
-
-        <section id="about" className="cl-sec">
-          <h2 className="cl-h rv">About</h2>
-          <div className="cl-about">
-            <div className="cl-widget rv">
-              {PROFILE.about.map((t, i) => (
-                <p key={i}>{t}</p>
-              ))}
-            </div>
-            <ol className="cl-timeline">
-              {PROFILE.timeline.map((t, i) => (
-                <li key={i} className="rv" style={{ '--d': `${i * 110}ms` }}>
-                  <span className="when">{t.when}</span>
-                  <strong>{t.title}</strong>
-                  <em>{t.detail}</em>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section id="work" className="cl-sec">
-          <h2 className="cl-h rv">Work</h2>
-          {GROUPS.map((g) => (
-            <div key={g.id} className="cl-group">
-              <h3 className="cl-gh rv">{g.title}</h3>
-              <div className="cl-grid">
-                {g.ids.map((id, i) => {
-                  const p = PROJECTS[id]
-                  return (
-                    <AppCard key={id} as="button" i={i} onClick={() => openProject(id)}
-                      media={p.cover} badge={p.kind} icon={iconFor(p.kind)}
-                      title={p.title} sub={p.kind} />
-                  )
-                })}
+        <main id="top">
+          <LodHero webgl={canExit3D} onWork={() => to('work')} />
+          <div className="cv-body">
+            <Work />
+            <About />
+            <section id="web" className="cv-sec">
+              <motion.h2 className="cv-h" {...rise}>Web projects</motion.h2>
+              <div className="cv-bento">
+                {WEB_PROJECTS.map((w) => (
+                  <motion.a key={w.id} className="cv-card" style={{ '--span': 4 }} href={w.url} target="_blank" rel="noopener noreferrer" {...rise} whileTap={{ scale: 0.985 }}>
+                    <span className="cv-card-img"><img src={w.image} alt="" loading="lazy" decoding="async" /></span>
+                    <span className="cv-card-body">
+                      <span className="cv-card-text"><strong>{w.title}</strong><small>{w.text}</small></span>
+                      <span className="cv-go" aria-hidden="true"><IconExternal width={16} height={16} /></span>
+                    </span>
+                  </motion.a>
+                ))}
               </div>
-            </div>
-          ))}
-        </section>
-
-        <section id="web" className="cl-sec">
-          <h2 className="cl-h rv">Web projects</h2>
-          <div className="cl-grid">
-            {WEB_PROJECTS.map((w, i) => (
-              <AppCard key={w.id} as="a" i={i} href={w.url} target="_blank" rel="noopener noreferrer"
-                media={w.image} badge="Live project" icon={IconGlobe}
-                title={w.title} sub={`Built with ${w.tech}`} />
-            ))}
+            </section>
+            <motion.section id="contact" className="cv-contact" {...rise}>
+              <h2>Let’s keep in touch</h2>
+              <p>Send me a message on LinkedIn or by email.</p>
+              <div className="cv-actions">
+                <a className="btn btn-solid" href={links.linkedin} target="_blank" rel="noopener noreferrer" onClick={() => track('contact', { via: 'linkedin' })}>LinkedIn</a>
+                <a className="btn" href={`mailto:${links.email}`} onClick={() => track('contact', { via: 'email' })}>{links.email}</a>
+                {PROFILE.cv && <a className="btn" href={PROFILE.cv} download onClick={() => track('cv-download')}>Download CV</a>}
+                <a className="btn" href={links.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+              </div>
+            </motion.section>
           </div>
-        </section>
-
-        <section id="contact" className="cl-sec">
-          <div className="cl-contact rv">
-            <h2 className="cl-big">Let’s keep in touch</h2>
-            <p>Send me a message on LinkedIn or by email.</p>
-            <div className="cl-actions">
-              <a className="btn btn-solid shine" href={PROFILE.links.linkedin} target="_blank" rel="noopener noreferrer" onClick={() => track('contact', { via: 'linkedin' })}>LinkedIn</a>
-              <a className="btn shine" href={`mailto:${PROFILE.links.email}`} onClick={() => track('contact', { via: 'email' })}>{PROFILE.links.email}</a>
-              {PROFILE.cv && <a className="btn shine" href={PROFILE.cv} download onClick={() => track('cv-download')}>Download CV</a>}
-              <a className="btn shine" href={PROFILE.links.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-            </div>
-          </div>
-        </section>
-      </main>
-      <footer className="cl-foot">© {new Date().getFullYear()} {PROFILE.name}</footer>
-
-      <nav className="cl-dock" aria-label="Quick navigation">
-        {links.map(([id, label]) => (
-          <a key={id} href={`#${id}`} onClick={go(id)}>{label}</a>
-        ))}
-      </nav>
-    </div>
+        </main>
+        <footer className="cv-foot">© {new Date().getFullYear()} {PROFILE.name}</footer>
+      </div>
+    </MotionConfig>
   )
 }

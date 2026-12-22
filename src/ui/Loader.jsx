@@ -39,7 +39,7 @@ export function Loader() {
     <div className="loader" data-done={ready} role="status" aria-live="polite">
       <div className="loader-box">
         <div className="loader-title">{PROFILE.name}</div>
-        <div className="loader-sub">Preparing the site walk</div>
+        <div className="loader-sub">Setting out the tower</div>
         <div className="loader-bar"><i style={{ width: `${shown}%` }} /></div>
         <div className="loader-foot"><span>{pct >= 100 ? (sceneReady ? 'Ready' : 'Preparing the scene') : 'Loading models'}</span><span>{shown}%</span></div>
       </div>

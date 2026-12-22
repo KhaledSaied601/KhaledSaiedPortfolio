@@ -21,7 +21,7 @@ export function QuickTour() {
   return (
     <>
       <div className="scrim tour-scrim" data-open={open} onClick={() => store.set({ tour: false })} aria-hidden="true" />
-      <section className="tour" data-open={open} role="dialog" aria-modal="true" aria-label="Quick tour" inert={open ? undefined : ''}>
+      <section className="tour" data-open={open} role="dialog" aria-modal="true" aria-label="Quick tour" data-lenis-prevent inert={open ? undefined : ''}>
         <header className="tour-head">
           <div>
             <h2>{PROFILE.name}</h2>
@@ -47,7 +47,7 @@ export function QuickTour() {
           )}
           {!classic && (
             <button className="btn" onClick={() => { store.set({ tour: false }); scrollToStation(0) }}>
-              <IconCube width={16} height={16} /> Walk through everything
+              <IconCube width={16} height={16} /> Build the tower
             </button>
           )}
         </div>

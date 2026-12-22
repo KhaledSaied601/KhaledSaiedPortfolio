@@ -46,12 +46,46 @@ export function createMotion(scene) {
   const b = (n) => scene.getObjectByName(`mixamorig${n}`) || scene.getObjectByName(`mixamorig:${n}`)
   const B = {
     hips: b('Hips'), spine: b('Spine'), spine2: b('Spine2'), neck: b('Neck'), head: b('Head'),
-    rArm: b('RightArm'), rFore: b('RightForeArm'), rHand: b('RightHand'), rMid: b('RightHandMiddle1'),
-    lArm: b('LeftArm'), lFore: b('LeftForeArm'), lHand: b('LeftHand'), lMid: b('LeftHandMiddle1'),
+    rArm: b('RightArm'), lArm: b('LeftArm'),
     rUp: b('RightUpLeg'), rLeg: b('RightLeg'), lUp: b('LeftUpLeg'), lLeg: b('LeftLeg'),
   }
+  const armOf = (S) => ({
+    s: S, arm: b(`${S}Arm`), fore: b(`${S}ForeArm`), hand: b(`${S}Hand`), mid: b(`${S}HandMiddle1`), idx: b(`${S}HandIndex1`), pky: b(`${S}HandPinky1`),
+    folds: ['Middle', 'Ring', 'Pinky'].map((f) => [1, 2, 3].map((k) => b(`${S}Hand${f}${k}`))),
+  })
+  const L = armOf('Left'), R = armOf('Right')
+
+  // hand frame: along = wrist → knuckles, across = index → little finger, palm = the way the palm faces.
+  // Right hand: palm = along × across (fingers forward, palm down: -Z × +X = -Y); mirrored for the left hand.
+  const handFrame = (A) => {
+    const h = A.hand.getWorldPosition(new Vector3())
+    const along = A.mid.getWorldPosition(new Vector3()).sub(h).normalize()
+    const across = A.pky.getWorldPosition(new Vector3()).sub(A.idx.getWorldPosition(new Vector3())).normalize()
+    const palm = new Vector3().crossVectors(along, across).normalize()
+    if (A.s === 'Left') palm.negate()
+    return { along, across, palm }
+  }
+  // Twist the forearm (60 %) and hand (40 %) about the forearm axis until the palm faces `want`.
+  const rollPalm = (A, want, w) => {
+    if (!A.mid || !A.idx || !A.pky) return
+    const axis = A.hand.getWorldPosition(new Vector3()).sub(A.fore.getWorldPosition(new Vector3())).normalize()
+    const from = handFrame(A).palm.projectOnPlane(axis).normalize()
+    const to = want.clone().projectOnPlane(axis).normalize()
+    const ang = Math.atan2(new Vector3().crossVectors(from, to).dot(axis), from.dot(to)) // signed angle about the axis
+    swing(A.fore, axis, ang * 0.6, w)
+    swing(A.hand, axis, ang * 0.4, w)
+  }
+  // Fold the last three fingers towards the palm by `angle` (rad) at each joint.
+  const curl = (A, angle, w) => {
+    if (!A.mid || !A.idx || !A.pky) return
+    const { along, palm } = handFrame(A)
+    const axis = new Vector3().crossVectors(along, palm).normalize() // rotating about it turns `along` into `palm`
+    for (const f of A.folds) for (const j of f) swing(j, axis, angle, w)
+  }
+
   const right = new Vector3()
   const up = new Vector3(0, 1, 0)
+  const down = new Vector3(0, -1, 0)
   const fwd = new Vector3()
   const tmp = new Vector3()
 
@@ -83,43 +117,34 @@ export function createMotion(scene) {
       if (B.hips) B.hips.position.y *= 1 + 0.012 * Math.abs(Math.cos(phase)) * w
     },
 
-    // Arm gesture towards a world point. kind: 'present' (open hand, arm low) or 'point' (arm straight out).
-    // side: 'right' or 'left' arm.
-    // screenSide (optional): unit vector pointing to the subject's side of the screen. The work is usually behind
-    // the guide, so like a presenter on a stage he points mostly sideways towards where it APPEARS, not truly backwards
-    // (an arm pointing away from the camera is foreshortened and reads as a raised hand).
-    gesture(kind, targetWorld, w, t = 0, side = 'right', screenSide = null) {
-      const sh = side === 'left' ? B.lArm : B.rArm
-      const el = side === 'left' ? B.lFore : B.rFore
-      const wr = side === 'left' ? B.lHand : B.rHand
-      const mid = side === 'left' ? B.lMid : B.rMid // first joint of the middle finger: wrist → mid = the hand's direction
-      if (w <= 0 || !sh) return
-      sh.getWorldPosition(tmp)
-      const full = new Vector3().subVectors(targetWorld, tmp)
-      // elevation of the real target seen from the shoulder (rad), kept between 10° and 55° so it stays a natural point
-      const elev = MathUtils.clamp(Math.atan2(full.y, Math.hypot(full.x, full.z)), 0.17, 0.96)
-      const dir = full.clone()
-      dir.y = 0
-      dir.normalize()
-      if (screenSide) dir.multiplyScalar(0.45).addScaledVector(screenSide, 0.9).normalize() // 2 parts sideways : 1 part towards the work
+    // Arm gesture. kind: 'point' (arm out, index finger extended) or 'present' (elbow bent, open palm).
+    // dir = horizontal unit vector to reach along (chosen by the caller: sideways and slightly in front of him).
+    // Only the HEIGHT of the target is used, so the arm never bends behind the body.
+    gesture(kind, targetWorld, w, t, side, dir) {
+      const A = side === 'left' ? L : R
+      if (w <= 0 || !A.arm) return
+      A.arm.getWorldPosition(tmp)
+      // elevation of the target seen from the shoulder (rad), kept between 9° and 35°: a natural, relaxed point
+      const elev = MathUtils.clamp(Math.atan2(targetWorld.y - tmp.y, Math.hypot(targetWorld.x - tmp.x, targetWorld.z - tmp.z)), 0.15, 0.6)
       if (kind === 'point') {
-        // straight arm raised to the height of the work, with a gentle "look there" bob
-        const e = elev + 0.04 * Math.sin(t * 3)
+        const e = elev + 0.03 * Math.sin(t * 3) // small "look there" bob
         const d = dir.clone().multiplyScalar(Math.cos(e)).addScaledVector(up, Math.sin(e)).normalize()
-        aim(sh, el, d, w)
-        aim(el, wr, d, w)
-        // straighten the wrist: the idle pose keeps a slight bend that folds the hand backwards once the arm is raised
-        aim(wr, mid, d, w)
+        // elbow a touch lower than the hand, so the arm is not a rigid rod
+        aim(A.arm, A.fore, d.clone().addScaledVector(up, -0.16).normalize(), w)
+        aim(A.fore, A.hand, d.clone().addScaledVector(up, 0.08).normalize(), w)
+        rollPalm(A, down, w) // palm faces the ground
+        aim(A.hand, A.mid, d, w)
+        curl(A, 1.25, w) // middle, ring and little finger fold into the palm; the index stays straight
       } else {
-        // presenting: upper arm down and out towards the subject, forearm and open palm level towards it
-        const upper = dir.clone().multiplyScalar(0.55).addScaledVector(up, -0.85).normalize()
-        const fore = dir.clone().addScaledVector(up, 0.05 + 0.06 * Math.sin(t * 2.4)).normalize()
-        aim(sh, el, upper, w)
-        aim(el, wr, fore, w)
-        aim(wr, mid, fore, w) // open hand in line with the forearm
+        // presenting: upper arm down and out, forearm level, open palm up
+        const upper = dir.clone().multiplyScalar(0.6).addScaledVector(up, -0.8).normalize()
+        const fore = dir.clone().addScaledVector(up, 0.12 + 0.05 * Math.sin(t * 2.4)).normalize()
+        aim(A.arm, A.fore, upper, w)
+        aim(A.fore, A.hand, fore, w)
+        rollPalm(A, up, w)
+        aim(A.hand, A.mid, fore, w)
       }
     },
-
     // Head, neck and upper spine turn towards a world point, limited to natural ranges.
     // Yaw ±0.9 rad, pitch ±0.35 rad in total, shared 25 % spine / 30 % neck / 45 % head.
     look(targetWorld, w) {
